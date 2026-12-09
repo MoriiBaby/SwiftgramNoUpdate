@@ -1,0 +1,9 @@
+Package: com.tsangbaby.swifgramnoupdate
+Name: SwiftgramNoUpdate
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Remove the "Update Swiftgram" card from the Swiftgram chat list (tested target: Swiftgram 12.2.3)
+Maintainer: Tsangbaby
+Author: Tsangbaby
+Section: Tweaks
+Depends: mobilesubstrate

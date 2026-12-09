@@ -1,0 +1,34 @@
+name: Build roothide deb
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          brew install ldid-procursus make dpkg xz || brew install ldid make dpkg xz
+          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
+
+      - name: Install roothide Theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/roothide/theos.git $HOME/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+
+      - name: Build
+        run: |
+          make --version
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          ls -la packages
+          shasum -a 256 packages/*.deb
+          echo DEB_B64_BEGIN; base64 -i packages/*.deb | tr -d '\n'; echo; echo DEB_B64_END
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SwiftgramNoUpdate-roothide
+          path: packages/*.deb

@@ -9,12 +9,11 @@
 
 ## 原理
 
-这张卡片是服务器下发的自定义待办建议（help.promoData 的 custom_pending_suggestion），
-TelegramCore 存进 `ServerSuggestionInfo.items`，聊天列表据此显示 `ChatListNotice.link`。
-插件在 `ServerSuggestionInfo.init(from:)` 解码后把 `items` 换成空数组，卡片就不会再出现。
-设置密码、生日等其他系统提示不受影响。
-
-符号和字段偏移都在运行时通过 dlsym 读取，不写死地址。
+这张卡片是 Swiftgram 自己的公告（不是 Telegram 服务器的提示）：Swiftgram 把公告以 JSON 字符串存在
+AppConfiguration（sgWebSettings / sgGHSettings 的 announcementsData），聊天列表用 JSONSerialization 解析，
+把第一条 `"type": "SG_URL"` 的公告显示成 `ChatListNotice.sgUrl`。
+插件 hook `+[NSJSONSerialization JSONObjectWithData:options:error:]`，从解析结果里去掉所有 `SG_URL` 公告，
+其他 JSON 原样返回，设置密码、生日等系统提示不受影响。
 
 ## 构建
 

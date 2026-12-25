@@ -12,6 +12,7 @@
 // Everything else that goes through the parser is returned untouched.
 
 #import <Foundation/Foundation.h>
+#include <string.h>
 
 #define LOG(fmt, ...) NSLog(@"[SwiftgramNoUpdate] " fmt, ##__VA_ARGS__)
 
@@ -39,14 +40,35 @@ static id sgnu_filter(id result) {
     return [kept copy];
 }
 
+// Only payloads that literally contain "SG_URL" are inspected at all.
+static BOOL sgnu_data_mentions_sgurl(NSData *data) {
+    if (![data isKindOfClass:[NSData class]] || data.length < 6) return NO;
+    return memmem(data.bytes, data.length, "SG_URL", 6) != NULL;
+}
+
 %hook NSJSONSerialization
 + (id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)opt error:(NSError **)error {
-    return sgnu_filter(%orig);
+    id result = %orig;
+    if (!result || !sgnu_data_mentions_sgurl(data)) return result;
+    return sgnu_filter(result);
 }
 %end
 
+// v1.0.2: never run inside app extensions (NotificationService, Widget, Share...).
+// The old Bundles filter could match extensions too, because
+// CFBundleGetBundleWithIdentifier("app.swiftgram.ios") can resolve the
+// containing app from inside an .appex, and the tweak running in the
+// memory-limited NotificationService extension broke push notifications.
+static BOOL sgnu_is_main_app(void) {
+    NSBundle *main = [NSBundle mainBundle];
+    if ([main.bundlePath hasSuffix:@".appex"]) return NO;
+    if (![main.bundleIdentifier isEqualToString:@"app.swiftgram.ios"]) return NO;
+    return YES;
+}
+
 %ctor {
     @autoreleasepool {
+        if (!sgnu_is_main_app()) return;
         %init;
         LOG(@"loaded");
     }
